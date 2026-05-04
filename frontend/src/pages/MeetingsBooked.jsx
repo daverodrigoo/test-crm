@@ -98,11 +98,11 @@ export default function MeetingsBooked() {
 
     try {
       // Default to the specific employee's meetings
-      let endpoint = `http://localhost:8000/api/meetings/employee-booked/${userId}`;
+      let endpoint = `https://crm-api.chimestechnology.com/api/meetings/employee-booked/${userId}`;
       
       // If the user is a Super Admin, flip the switch to get everything
       if (userRole === 'Super Admin' || userRole === 'Super_Admin' || userRole === 'superadmin') {
-        endpoint = `http://localhost:8000/api/meetings/all-booked`;
+        endpoint = `https://crm-api.chimestechnology.com/api/meetings/all-booked`;
       }
 
       const response = await axios.get(endpoint);
@@ -121,7 +121,7 @@ export default function MeetingsBooked() {
   const fetchLeadHistory = async (leadId) => {
     setIsLoadingHistory(true);
     try {
-      const response = await axios.get(`http://localhost:8000/api/leads/${leadId}/history`);
+      const response = await axios.get(`https://crm-api.chimestechnology.com/api/leads/${leadId}/history`);
       setLeadHistory(response.data);
     } catch (error) {
       console.error("Error fetching lead history:", error);

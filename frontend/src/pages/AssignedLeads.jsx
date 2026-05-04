@@ -13,7 +13,7 @@ export default function AssignedLeads() {
 
   const fetchSummaryData = async () => {
     try {
-      const response = await axios.get('http://localhost:8000/api/assigned-leads/summary');
+      const response = await axios.get('https://crm-api.chimestechnology.com/api/assigned-leads/summary');
       setEmployeeData(response.data);
       // Auto-expand the first employee if there is one
       if (response.data.length > 0) {

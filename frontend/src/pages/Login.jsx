@@ -21,7 +21,7 @@ export default function Login() {
 
     try {
       // 1. Send the email and password to Laravel
-      const response = await axios.post('http://localhost:8000/api/login', {
+      const response = await axios.post('https://crm-api.chimestechnology.com/api/login', {
         email: email,
         password: password
       });

@@ -297,7 +297,7 @@ export default function Employee_AssignedLeads() {
     if (!userId) return;
 
     try {
-      const response = await axios.get(`http://localhost:8000/api/leads/assigned/${userId}`);
+      const response = await axios.get(`https://crm-api.chimestechnology.com/api/leads/assigned/${userId}`);
       setBatches(response.data);
       if (response.data.length > 0 && !activeBatchId) {
         setActiveBatchId(response.data.Batch_ID);
@@ -309,7 +309,7 @@ export default function Employee_AssignedLeads() {
 
 const fetchAdmins = async () => {
     try {
-      const response = await axios.get('http://localhost:8000/api/employees');
+      const response = await axios.get('https://crm-api.chimestechnology.com/api/employees');
       // Fetch both Admin and Super Admin to populate the Schedule Appointment dropdown
       const adminUsers = response.data.filter(user => 
         user.role === 'Admin' || user.role === 'Super Admin'
@@ -323,7 +323,7 @@ const fetchAdmins = async () => {
   const fetchLeadHistory = async (leadId) => {
     setIsLoadingHistory(true);
     try {
-      const response = await axios.get(`http://localhost:8000/api/leads/${leadId}/history`);
+      const response = await axios.get(`https://crm-api.chimestechnology.com/api/leads/${leadId}/history`);
       setLeadHistory(response.data);
     } catch (error) {
       console.error("Error fetching lead history:", error);
@@ -338,7 +338,7 @@ const fetchAdmins = async () => {
       return;
     }
     try {
-      await axios.put(`http://localhost:8000/api/assignment-batches/${batchId}`, { Batch_Name: editingName });
+      await axios.put(`https://crm-api.chimestechnology.com/api/assignment-batches/${batchId}`, { Batch_Name: editingName });
       setBatches(batches.map(b => b.Batch_ID === batchId ? { ...b, Batch_Name: editingName } : b));
       setEditingBatchId(null);
     } catch (error) {
@@ -350,7 +350,7 @@ const fetchAdmins = async () => {
   const deleteBatch = async (batchId, batchName) => {
     if (window.confirm(`Are you sure you want to close the "${batchName}" tab? This will remove all leads inside it from your workspace.`)) {
       try {
-        await axios.delete(`http://localhost:8000/api/assignment-batches/${batchId}`);
+        await axios.delete(`https://crm-api.chimestechnology.com/api/assignment-batches/${batchId}`);
         const updatedBatches = batches.filter(b => b.Batch_ID !== batchId);
         setBatches(updatedBatches);
         if (activeBatchId === batchId) {
@@ -368,7 +368,7 @@ const fetchAdmins = async () => {
       let dbValue = value;
       if (value === 'Yes') dbValue = true;
       if (value === 'No') dbValue = false;
-      await axios.put(`http://localhost:8000/api/assigned-leads/${assignedLeadId}`, { field, value: dbValue });
+      await axios.put(`https://crm-api.chimestechnology.com/api/assigned-leads/${assignedLeadId}`, { field, value: dbValue });
     } catch (error) {
       console.error(`Failed to auto-save ${field}:`, error);
     }
@@ -476,7 +476,7 @@ const handleBookSubmit = async () => {
     
     try {
       // 1. Send the data to the backend to save and assign to the Admin
-      await axios.put(`http://localhost:8000/api/assigned-leads/${scheduleLead.Assigned_Lead_ID}/book-meeting`, {
+      await axios.put(`https://crm-api.chimestechnology.com/api/assigned-leads/${scheduleLead.Assigned_Lead_ID}/book-meeting`, {
         Meeting_Date: scheduleForm.Meeting_Date,
         Meeting_Time: scheduleForm.Meeting_Time,
         Meeting_Type: scheduleForm.Meeting_Type,

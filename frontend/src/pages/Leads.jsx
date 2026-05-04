@@ -155,7 +155,7 @@ useEffect(() => {
 
   const fetchAdmins = async () => {
     try {
-      const response = await axios.get('http://localhost:8000/api/employees');
+      const response = await axios.get('https://crm-api.chimestechnology.com/api/employees');
       // FIX: Now filtering for 'employee' instead of 'admin'
       const employeeUsers = response.data.filter(emp => (emp.role || '').toLowerCase() === 'employee');
       setAdmins(employeeUsers);
@@ -166,7 +166,7 @@ useEffect(() => {
 
   const fetchLeads = async () => {
     try {
-      const response = await axios.get('http://localhost:8000/api/leads');
+      const response = await axios.get('https://crm-api.chimestechnology.com/api/leads');
       const formattedLeads = response.data.map(lead => {
         const business = lead.business || {};
         return {
@@ -191,7 +191,7 @@ useEffect(() => {
   const fetchLeadHistory = async (leadId) => {
     setIsLoadingHistory(true);
     try {
-      const response = await axios.get(`http://localhost:8000/api/leads/${leadId}/history`);
+      const response = await axios.get(`https://crm-api.chimestechnology.com/api/leads/${leadId}/history`);
       setLeadHistory(response.data);
     } catch (error) {
       console.error("Error fetching lead history:", error);
@@ -236,7 +236,7 @@ useEffect(() => {
     }
     try {
       const newLeadData = { ...formData, Lead_ID: generateNextId(leads) };
-      await axios.post('http://localhost:8000/api/leads', newLeadData);
+      await axios.post('https://crm-api.chimestechnology.com/api/leads', newLeadData);
       fetchLeads(); 
       setIsAddOpen(false);
       setFormData(emptyForm);
@@ -262,7 +262,7 @@ useEffect(() => {
       
       try {
         // 1. Send the updated data to your Laravel database
-        await axios.put(`http://localhost:8000/api/leads/${formData.Lead_ID}`, formData);
+        await axios.put(`https://crm-api.chimestechnology.com/api/leads/${formData.Lead_ID}`, formData);
         
         // 2. If successful, update the React screen
         setLeads(leads.map(l => l.Lead_ID === formData.Lead_ID ? formData : l));
@@ -279,7 +279,7 @@ useEffect(() => {
   const confirmDelete = async () => {
     try {
       // 1. Tell Laravel to delete it from the database
-      await axios.delete(`http://localhost:8000/api/leads/${selectedLead.Lead_ID}`);
+      await axios.delete(`https://crm-api.chimestechnology.com/api/leads/${selectedLead.Lead_ID}`);
       
       // 2. If successful, remove it from the React screen
       setLeads(leads.filter(l => l.Lead_ID !== selectedLead.Lead_ID));
@@ -297,7 +297,7 @@ useEffect(() => {
     try {
       // 1. Fire off a delete request to Laravel for EVERY selected ID simultaneously
       await Promise.all(
-        selectedLeads.map(id => axios.delete(`http://localhost:8000/api/leads/${id}`))
+        selectedLeads.map(id => axios.delete(`https://crm-api.chimestechnology.com/api/leads/${id}`))
       );
 
       // 2. Once the database is wiped, remove them from the React screen
@@ -317,7 +317,7 @@ const confirmAssign = async () => {
     }
 
     try {
-      await axios.post('http://localhost:8000/api/leads/assign', {
+      await axios.post('https://crm-api.chimestechnology.com/api/leads/assign', {
         lead_ids: selectedLeads,
         employee_id: selectedAdminId,
         batch_name: batchName
@@ -365,7 +365,7 @@ const confirmAssign = async () => {
 
         for (const lead of newLeads) {
           try {
-            await axios.post('http://localhost:8000/api/leads', lead);
+            await axios.post('https://crm-api.chimestechnology.com/api/leads', lead);
             successCount++;
           } catch (err) {
             failCount++;

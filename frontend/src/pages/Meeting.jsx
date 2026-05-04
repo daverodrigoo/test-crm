@@ -159,7 +159,7 @@ export default function Meeting() {
     if (!userId) return;
 
     try {
-      const response = await axios.get(`http://localhost:8000/api/meetings/admin/${userId}`);
+      const response = await axios.get(`https://crm-api.chimestechnology.com/api/meetings/admin/${userId}`);
       setMeetings(response.data);
     } catch (error) {
       console.error("Error fetching meetings:", error);
@@ -178,7 +178,7 @@ export default function Meeting() {
   const fetchLeadHistory = async (leadId) => {
     setIsLoadingHistory(true);
     try {
-      const response = await axios.get(`http://localhost:8000/api/leads/${leadId}/history`);
+      const response = await axios.get(`https://crm-api.chimestechnology.com/api/leads/${leadId}/history`);
       setLeadHistory(response.data);
     } catch (error) {
       console.error("Error fetching lead history:", error);
@@ -247,7 +247,7 @@ export default function Meeting() {
   // 3. Sends the updated data straight to the Laravel Backend
   const savePipelineField = async (id, field, value) => {
     try {
-      await axios.patch(`http://localhost:8000/api/assigned-leads/${id}/status`, {
+      await axios.patch(`https://crm-api.chimestechnology.com/api/assigned-leads/${id}/status`, {
         [field]: value
       });
       console.log(`${field} saved successfully!`);

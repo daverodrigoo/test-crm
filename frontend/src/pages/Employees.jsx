@@ -70,7 +70,7 @@ export default function Employees() {
   // Connected to real database
   const fetchEmployees = async () => {
     try {
-      const response = await axios.get('http://localhost:8000/api/employees');
+      const response = await axios.get('https://crm-api.chimestechnology.com/api/employees');
       setEmployees(response.data);
     } catch (error) {
       console.error("Error fetching employees:", error);
@@ -102,7 +102,7 @@ export default function Employees() {
     if (!validateForm()) return;
     
     try {
-      await axios.post('http://localhost:8000/api/employees', formData);
+      await axios.post('https://crm-api.chimestechnology.com/api/employees', formData);
       fetchEmployees(); // Refresh the list from the database
       
       setIsAddOpen(false);
@@ -128,7 +128,7 @@ export default function Employees() {
     if (!validateForm()) return;
     
     try {
-      await axios.put(`http://localhost:8000/api/employees/${formData.id}`, formData);
+      await axios.put(`https://crm-api.chimestechnology.com/api/employees/${formData.id}`, formData);
       fetchEmployees(); // Refresh the list from the database
       
       setSelectedEmployee(formData);
@@ -143,7 +143,7 @@ export default function Employees() {
   // Connected to real database
   const confirmDelete = async () => {
     try {
-      await axios.delete(`http://localhost:8000/api/employees/${selectedEmployee.id}`);
+      await axios.delete(`https://crm-api.chimestechnology.com/api/employees/${selectedEmployee.id}`);
       fetchEmployees(); // Refresh the list from the database
       
       setIsDeleteOpen(false);
