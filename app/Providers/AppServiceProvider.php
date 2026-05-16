@@ -22,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
 {
     ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
         // This forces the email button to point to your React app!
-        return " https://crm-api.chimestechnology.com/reset-password?token={$token}&email={$notifiable->getEmailForPasswordReset()}";
+        return " https://crm.chimestechnology.com/reset-password?token={$token}&email={$notifiable->getEmailForPasswordReset()}";
     });
 }
 }
