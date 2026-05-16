@@ -161,25 +161,45 @@ export default function MeetingsBooked() {
     setModalTab('details');
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'Deal Closed': 
-        return <span className="px-2 py-1 bg-green-100 text-green-700 text-xs font-bold uppercase rounded-full">Deal Closed</span>;
-      case 'Deal Lost': 
-        return <span className="px-2 py-1 bg-red-100 text-red-700 text-xs font-bold uppercase rounded-full">Deal Lost</span>;
-      default: 
-        // If it's Upcoming, Completed, or unassigned, return absolutely nothing (blank)
-        return null; 
+  const getStatusBadge = (meeting) => {
+    if (!meeting || typeof meeting !== 'object') return null;
+
+    // 1. Check if complete (Tolerates boolean true, integer 1, or string "1")
+    const isComplete = 
+      meeting.Meeting_Completed === true || 
+      meeting.Meeting_Completed === 1 || 
+      meeting.Meeting_Completed === '1' || 
+      meeting.Meeting_Completed === 'true';
+
+    // If the box is unchecked in the database, it stays pending
+    if (!isComplete) {
+      return <span className="px-2 py-1 bg-gray-100 text-gray-500 text-xs font-bold uppercase rounded-full">Incomplete</span>; 
     }
+
+    // 2. If it IS complete, what is the deal outcome?
+    const dealClosed = String(meeting.Deal_Closed).toLowerCase().trim();
+
+    if (dealClosed === 'yes' || dealClosed === '1' || dealClosed === 'true') {
+      return <span className="px-2 py-1 bg-green-100 text-green-700 text-xs font-bold uppercase rounded-full">Deal Closed</span>;
+    }
+    if (dealClosed === 'no' || dealClosed === '0' || dealClosed === 'false') {
+      return <span className="px-2 py-1 bg-red-100 text-red-700 text-xs font-bold uppercase rounded-full">Deal Lost</span>;
+    }
+    if (dealClosed === 'meeting') {
+      return <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold uppercase rounded-full">Meeting</span>;
+    }
+
+    // Fallback if checked complete, but the user hasn't selected a Deal status yet
+    return <span className="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs font-bold uppercase rounded-full">Pending</span>;
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       
-      <main className="pt-28 px-8 pb-12 max-w-7xl mx-auto">
+      <main className="pt-28 px-8 pb-12 max-w-[80%] mx-auto">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">My Booked Meetings</h1>
+          <h1 className="text-2xl font-bold text-gray-800">Booked Meetings</h1>
           <p className="text-gray-500 text-sm mt-1">Track the status of meetings you have successfully scheduled.</p>
         </div>
 
@@ -189,6 +209,7 @@ export default function MeetingsBooked() {
               <thead className="bg-[#7E3A99] text-white">
                 <tr>
                   <th className="px-6 py-4 font-semibold whitespace-nowrap">Business Name</th>
+                  <th className="px-6 py-4 font-semibold whitespace-nowrap text-center">Assigned By</th>
                   <th className="px-6 py-4 font-semibold whitespace-nowrap text-center">Assigned To</th>
                   <th className="px-6 py-4 font-semibold whitespace-nowrap text-center">Meeting Date</th>
                   <th className="px-6 py-4 font-semibold whitespace-nowrap text-center">Meeting Time</th>
@@ -200,10 +221,10 @@ export default function MeetingsBooked() {
               
               <tbody className="divide-y divide-gray-100">
                 {isLoading ? (
-                  <tr><td colSpan="7" className="px-6 py-12 text-center text-gray-500">Loading your scheduled meetings...</td></tr>
+                  <tr><td colSpan="8" className="px-6 py-12 text-center text-gray-500">Loading your scheduled meetings...</td></tr>
                 ) : serverError ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-12 text-center">
+                    <td colSpan="7" className="px-6 py-12 text-center">
                       <p className="text-red-600 font-bold text-lg mb-2">Backend Error Detected:</p>
                       <code className="bg-red-50 text-red-500 px-4 py-3 rounded-md block mx-auto max-w-3xl border border-red-200 text-sm">
                         {serverError}
@@ -211,7 +232,7 @@ export default function MeetingsBooked() {
                     </td>
                   </tr>
                 ) : meetings.length === 0 ? (
-                  <tr><td colSpan="6" className="px-6 py-12 text-center text-gray-500">No meetings booked yet.</td></tr>
+                  <tr><td colSpan="7" className="px-6 py-12 text-center text-gray-500">No meetings booked yet.</td></tr>
                 ) : (
                   meetings.map((meeting, index) => (
                     <tr key={index} className="hover:bg-purple-50 transition-colors">
@@ -223,12 +244,13 @@ export default function MeetingsBooked() {
                           {meeting.Business_Name}
                         </button>
                       </td>
+                      <td className="px-6 py-4 text-center text-gray-700 capitalize font-medium">{meeting.Assigned_By_Name || '-'}</td>
                       <td className="px-6 py-4 text-center text-gray-700 capitalize font-medium">{meeting.Meeting_Assigned_to || '-'}</td>
                       <td className="px-6 py-4 text-center text-gray-700">{meeting.Meeting_Date ? new Date(meeting.Meeting_Date).toLocaleDateString() : '-'}</td>
                       <td className="px-6 py-4 text-center text-gray-700">{meeting.Meeting_Time || '-'}</td>
                       <td className="px-6 py-4 text-center text-gray-700 capitalize">{meeting.Meeting_Type || '-'}</td>
                       <td className="px-6 py-4 text-center text-gray-700">{meeting.Service_Offered || '-'}</td>
-                      <td className="px-6 py-4 text-center">{getStatusBadge(meeting.Live_Status)}</td>
+                      <td className="px-6 py-4 text-center">{getStatusBadge(meeting)}</td>
                     </tr>
                   ))
                 )}

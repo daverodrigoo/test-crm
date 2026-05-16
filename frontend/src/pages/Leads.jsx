@@ -47,7 +47,27 @@ const LeadForm = ({ formData, handleInputChange, handleSocialMediaChange, addSoc
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="space-y-1"><label className="text-xs font-semibold text-gray-500">Business Name <span className="text-red-500">*</span></label><input type="text" name="Business_Name" value={formData.Business_Name} onChange={handleInputChange} disabled={isReadonly} className="w-full border rounded p-2 text-sm disabled:bg-gray-50" /></div>
-        <div className="space-y-1"><label className="text-xs font-semibold text-gray-500">Industry <span className="text-red-500">*</span></label><input type="text" name="Industry" value={formData.Industry} onChange={handleInputChange} disabled={isReadonly} className="w-full border rounded p-2 text-sm disabled:bg-gray-50" /></div>
+        <div className="space-y-1">
+        <label className="text-xs font-semibold text-gray-500">Industry <span className="text-red-500">*</span></label>
+        <select 
+          name="Industry" 
+          value={formData.Industry} 
+          onChange={handleInputChange} 
+          disabled={isReadonly} 
+          className="w-full border rounded p-2 text-sm disabled:bg-gray-50 bg-white"
+        >
+          <option value="">Select an industry...</option>
+          <option value="Business">Business</option>
+          <option value="Distribution">Distribution</option>
+          <option value="Finance">Finance</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Retail">Retail</option>
+          <option value="Selling">Selling</option>
+          <option value="Telecommunications">Telecommunications</option>
+          <option value="Trading">Trading</option>
+          <option value="Others">Others</option>
+        </select>
+      </div>
         <div className="space-y-1"><label className="text-xs font-semibold text-gray-500">Date Added</label><input type="date" name="Date_Added" value={formData.Date_Added} onChange={handleInputChange} disabled={true} className="w-full border rounded p-2 text-sm disabled:bg-gray-50" /></div>
       </div>
 
@@ -156,11 +176,17 @@ useEffect(() => {
   const fetchAdmins = async () => {
     try {
       const response = await axios.get('https://crm-api.chimestechnology.com/api/employees');
-      // FIX: Now filtering for 'employee' instead of 'admin'
-      const employeeUsers = response.data.filter(emp => (emp.role || '').toLowerCase() === 'employee');
-      setAdmins(employeeUsers);
+      
+      // FIX: Now filtering for both 'employee' AND 'super admin' roles
+      const eligibleUsers = response.data.filter(user => {
+        const role = (user.role || '').toLowerCase();
+        return role === 'employee' || role === 'super admin';
+      });
+      
+      // Update the dropdown list with both roles
+      setAdmins(eligibleUsers);
     } catch (error) {
-      console.error("Error fetching employees:", error);
+      console.error("Error fetching users:", error);
     }
   };
 
@@ -218,13 +244,57 @@ useEffect(() => {
     setFormData({ ...formData, Social_Media: newSocialMedia });
   };
 
-  const validateForm = () => {
-    if (!formData.Business_Name || String(formData.Business_Name).trim() === '' || !formData.Industry || String(formData.Industry).trim() === '') {
-      setErrorMsg('Please fill out all required fields marked with an asterisk (*).');
-      return false;
+  const validateLeadObj = (lead) => {
+    // 1. Core required fields
+    if (!lead.Business_Name || String(lead.Business_Name).trim() === '' || 
+        !lead.Industry || String(lead.Industry).trim() === '') {
+      return { isValid: false, msg: 'Business Name and Industry are required.' };
     }
-    setErrorMsg('');
-    return true;
+
+    // --- Helper Validation Functions ---
+    // Checks if email has a standard format (string@string.string)
+    const isValidEmail = (email) => {
+      if (!email || String(email).trim() === '') return true; // Ignore if empty
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim());
+    };
+
+    // Checks if phone has valid characters (numbers, spaces, + - ( ) ) and is a reasonable length
+    const isValidPhone = (phone) => {
+      if (!phone || String(phone).trim() === '') return true; // Ignore if empty
+      return /^[\d\s\+\-\(\)]{7,20}$/.test(String(phone).trim());
+    };
+
+    // 2. Format Validation (Ensures that IF a user typed something, it's valid)
+    if (!isValidPhone(lead.Business_Phone)) return { isValid: false, msg: 'Invalid Business Phone format. Use only numbers, spaces, and + - ( )' };
+    if (!isValidEmail(lead.Business_Email)) return { isValid: false, msg: 'Invalid Business Email format.' };
+
+    if (!isValidPhone(lead.Business_Owner_Phone)) return { isValid: false, msg: 'Invalid Business Owner Phone format. Use only numbers, spaces, and + - ( )' };
+    if (!isValidEmail(lead.Business_Owner_Email)) return { isValid: false, msg: 'Invalid Business Owner Email format.' };
+
+    if (!isValidPhone(lead.Contact_Person_Phone)) return { isValid: false, msg: 'Invalid Contact Person Phone format. Use only numbers, spaces, and + - ( )' };
+    if (!isValidEmail(lead.Contact_Person_Email)) return { isValid: false, msg: 'Invalid Contact Person Email format.' };
+
+    // 2. Cascading Contact Information Check
+    const hasBusinessContact = lead.Business_Phone && String(lead.Business_Phone).trim() !== '' && lead.Business_Email && String(lead.Business_Email).trim() !== '';
+    const hasOwnerContact = lead.Business_Owner_Phone && String(lead.Business_Owner_Phone).trim() !== '' && lead.Business_Owner_Email && String(lead.Business_Owner_Email).trim() !== '';
+    const hasPersonContact = lead.Contact_Person_Phone && String(lead.Contact_Person_Phone).trim() !== '' && lead.Contact_Person_Email && String(lead.Contact_Person_Email).trim() !== '';
+
+    // If all three pairs are incomplete, it fails validation
+    if (!hasBusinessContact && !hasOwnerContact && !hasPersonContact) {
+      return { 
+        isValid: false, 
+        msg: 'You must provide a complete Phone and Email pair for either the Business, the Business Owner, or the Contact Person.' 
+      };
+    }
+
+    return { isValid: true, msg: '' };
+  };
+
+  // The Add/Edit form will call this version
+  const validateForm = () => {
+    const { isValid, msg } = validateLeadObj(formData);
+    setErrorMsg(isValid ? '' : msg);
+    return isValid;
   };
 
   const handleSaveNew = async (e) => {
@@ -347,6 +417,22 @@ const confirmAssign = async () => {
 
   const handleImportClick = () => {
     if (fileInputRef.current) fileInputRef.current.click();
+  };
+
+  // --- UPDATED DOWNLOAD FUNCTION ---
+  const handleDownloadTemplate = () => {
+    // This points to the file sitting in your frontend/public folder
+    const fileUrl = '/Leads Template.xlsx'; 
+    
+    const link = document.createElement('a');
+    link.href = fileUrl;
+    
+    // The name the file will have when downloaded
+    link.setAttribute('download', 'Leads Template.xlsx'); 
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   // RESTORED: Full File Upload Logic
@@ -526,6 +612,17 @@ const confirmAssign = async () => {
             />
             <input type="file" accept=".csv" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
             <button onClick={handleImportClick} className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-md font-medium transition-colors shadow-sm text-sm">Import</button>
+            <button 
+              onClick={handleDownloadTemplate} 
+              title="Download Template" 
+              className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 p-2 rounded-md transition-colors shadow-sm flex items-center justify-center"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </button>
             <button onClick={() => { setFormData({ ...emptyForm, Date_Added: getTodayDate() }); setIsAddOpen(true); setErrorMsg(''); }} className="bg-[#7E3A99] hover:bg-[#19a828] text-white px-5 py-2 rounded-md font-medium transition-colors shadow-sm text-sm">+ Add Lead</button>
           </div>
         </div>

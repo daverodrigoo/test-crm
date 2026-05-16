@@ -10,6 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\AssignmentBatch;
 use App\Models\AssignedLead;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\LeadAssignedMail;
+use App\Mail\MeetingBookedMail;
+use App\Models\User;
 
 class LeadController extends Controller
 {
@@ -203,6 +207,17 @@ class LeadController extends Controller
                     'Responded' => null,      // Explicitly set to null
                     'Meeting_Booked' => null, // Explicitly set to null
                 ]);
+            }
+
+            // --- NEW: Trigger Email Notification ---
+            $employee = User::find($validated['employee_id']);
+            if ($employee) {
+                try {
+                    $emailAddress = $employee->Email ?? $employee->email;
+                    Mail::to($emailAddress)->send(new LeadAssignedMail($employee, $batch->Batch_Name, count($validated['lead_ids'])));
+                } catch (\Exception $e) {
+                    \Log::error('Lead Assignment Mail failed: ' . $e->getMessage());
+                }
             }
 
             return response()->json([
@@ -450,6 +465,7 @@ class LeadController extends Controller
             'Meeting_Assigned_to' => 'required|exists:users,id',
             'Service_Offered' => 'required|string',
             'Meeting_Notes' => 'nullable|string',
+            'Assigned_By' => 'required|exists:users,id'
         ]);
 
         try {
@@ -462,8 +478,27 @@ class LeadController extends Controller
                 'Meeting_Assigned_to' => $request->Meeting_Assigned_to,
                 'Service_Offered' => $request->Service_Offered,
                 'Meeting_Notes' => $request->Meeting_Notes,
-                'Meeting_Booked' => true, // Auto-mark as booked!
+                'Assigned_By' => $request->Assigned_By
+                //'Meeting_Booked' => true, // Auto-mark as booked
             ]);
+
+            // --- NEW: Trigger Email Notification ---
+            $admin = User::find($request->Meeting_Assigned_to);
+            $assigner = User::find($request->Assigned_By);
+            
+            if ($admin) {
+                try {
+                    // Load the nested business data so the email can read the Business Name
+                    $assignedLead->load('masterLead.business'); 
+                    
+                    $assignerName = $assigner ? trim(($assigner->first_name ?? '') . ' ' . ($assigner->last_name ?? '')) ?: $assigner->name : 'An Employee';
+                    $emailAddress = $admin->Email ?? $admin->email;
+
+                    Mail::to($emailAddress)->send(new MeetingBookedMail($admin, $assignedLead, $assignerName));
+                } catch (\Exception $e) {
+                    \Log::error('Meeting Booked Mail failed: ' . $e->getMessage());
+                }
+            }
 
             return response()->json(['message' => 'Meeting successfully booked and transferred to Admin!'], 200);
         } catch (\Exception $e) {
@@ -478,12 +513,7 @@ class LeadController extends Controller
             // FIX: Use 'masterLead.business' to match your AssignedLead.php model
             $meetings = AssignedLead::with('masterLead.business')
                 ->where('Meeting_Assigned_to', $userId)
-                ->where(function($query) {
-                    // This ensures it grabs it whether your DB stores it as a boolean (1) or string ('Yes')
-                    $query->where('Meeting_Booked', true)
-                          ->orWhere('Meeting_Booked', 1)
-                          ->orWhere('Meeting_Booked', 'Yes'); 
-                })
+                ->whereNotNull('Meeting_Date')
                 ->orderBy('Meeting_Date', 'asc')
                 ->orderBy('Meeting_Time', 'asc')
                 ->get()
@@ -491,6 +521,18 @@ class LeadController extends Controller
                     $item = $assignedLead->toArray();
                     // Pull the business name out and attach it directly so the frontend can read it perfectly
                     $item['Business_Name'] = $assignedLead->masterLead->business->Business_Name ?? 'Unknown Business';
+                    if (!empty($assignedLead->Assigned_By)) {
+                    $assigner = \App\Models\User::find($assignedLead->Assigned_By);
+                    if ($assigner) {
+                        $fullName = trim(($assigner->first_name ?? '') . ' ' . ($assigner->last_name ?? ''));
+                        // THE FIX: Fallback to the standard 'name' column if first/last are empty!
+                        $item['Assigned_By_Name'] = $fullName ?: ($assigner->name ?? 'User ' . $assignedLead->Assigned_By);
+                    } else {
+                        $item['Assigned_By_Name'] = 'Unknown User';
+                    }
+                    } else {
+                        $item['Assigned_By_Name'] = '-';
+                    }
                     return $item;
                 });
 
@@ -516,11 +558,7 @@ class LeadController extends Controller
             // 2. Fetch leads tied to those batches where a meeting was successfully booked
             $meetings = \App\Models\AssignedLead::with('masterLead.business')
                 ->whereIn('Batch_ID', $batchIds) 
-                ->where(function($query) {
-                    $query->where('Meeting_Booked', true)
-                          ->orWhere('Meeting_Booked', 1)
-                          ->orWhere('Meeting_Booked', 'Yes'); 
-                })
+                ->whereNotNull('Meeting_Date')
                 ->orderBy('Meeting_Date', 'desc')
                 ->get()
                 ->map(function ($assignedLead) {
@@ -546,7 +584,18 @@ class LeadController extends Controller
                     } elseif ($dc === 'No' || $dc === 'no' || $dc === 0 || $dc === '0' || $dc === false) {
                         $item['Live_Status'] = 'Deal Lost';
                     }
-                    
+                    if (!empty($assignedLead->Assigned_By)) {
+                    $assigner = \App\Models\User::find($assignedLead->Assigned_By);
+                    if ($assigner) {
+                        $fullName = trim(($assigner->first_name ?? '') . ' ' . ($assigner->last_name ?? ''));
+                        // THE FIX: Fallback to the standard 'name' column if first/last are empty!
+                        $item['Assigned_By_Name'] = $fullName ?: ($assigner->name ?? 'User ' . $assignedLead->Assigned_By);
+                    } else {
+                        $item['Assigned_By_Name'] = 'Unknown User';
+                    }
+                    } else {
+                        $item['Assigned_By_Name'] = '-';
+                    }
                     return $item;
                 });
 
@@ -583,11 +632,7 @@ class LeadController extends Controller
         try {
             // Fetch ALL leads where a meeting was successfully booked (No user/batch filters)
             $meetings = \App\Models\AssignedLead::with('masterLead.business')
-                ->where(function($query) {
-                    $query->where('Meeting_Booked', true)
-                          ->orWhere('Meeting_Booked', 1)
-                          ->orWhere('Meeting_Booked', 'Yes'); 
-                })
+                ->whereNotNull('Meeting_Date')
                 ->orderBy('Meeting_Date', 'desc')
                 ->get()
                 ->map(function ($assignedLead) {
@@ -612,7 +657,18 @@ class LeadController extends Controller
                     } elseif ($dc === 'No' || $dc === 'no' || $dc === 0 || $dc === '0' || $dc === false) {
                         $item['Live_Status'] = 'Deal Lost';
                     }
-                    
+                    if (!empty($assignedLead->Assigned_By)) {
+                    $assigner = \App\Models\User::find($assignedLead->Assigned_By);
+                    if ($assigner) {
+                        $fullName = trim(($assigner->first_name ?? '') . ' ' . ($assigner->last_name ?? ''));
+                        // THE FIX: Fallback to the standard 'name' column if first/last are empty!
+                        $item['Assigned_By_Name'] = $fullName ?: ($assigner->name ?? 'User ' . $assignedLead->Assigned_By);
+                    } else {
+                        $item['Assigned_By_Name'] = 'Unknown User';
+                    }
+                    } else {
+                        $item['Assigned_By_Name'] = '-';
+                    }
                     return $item;
                 });
 
