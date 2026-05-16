@@ -16,7 +16,7 @@
 
         <p>Please log in and change your password as soon as possible.</p>
 
-        <a href="https://crm-api.chimestechnology.com/login" style="display: inline-block; background-color: #7E3A99; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">Log In to CRM</a>
+        <a href="https://crm.chimestechnology.com/login" style="display: inline-block; background-color: #7E3A99; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">Log In to CRM</a>
     </div>
 </body>
 </html>
