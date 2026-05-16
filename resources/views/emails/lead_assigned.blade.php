@@ -10,7 +10,7 @@
             <p style="margin: 0;"><strong>Total Leads:</strong> {{ $leadCount }}</p>
         </div>
         <p>Please log in to your CRM Dashboard to view and contact your new leads.</p>
-        <a href="https://crm-api.chimestechnology.com/employee/leads" style="display: inline-block; background-color: #7E3A99; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">View My Leads</a>
+        <a href="https://crm.chimestechnology.com/employee/leads" style="display: inline-block; background-color: #7E3A99; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">View My Leads</a>
     </div>
 </body>
 </html>
